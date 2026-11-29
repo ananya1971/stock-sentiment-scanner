@@ -1,6 +1,6 @@
 # Stock Sentiment Scanner
 
-A Java CLI tool for CS 19300 that pulls recent company news headlines from the Finnhub API and scores market sentiment using keyword matching. Built using only the Java standard library (`java.net.http`).
+A Java CLI tool that pulls recent company news headlines from the Finnhub API and scores market sentiment using keyword matching. Built using only the Java standard library (`java.net.http`).
 
 ## How It Works
 1. Prompts for a stock ticker (e.g., `AAPL`, `TSLA`) in a loop until you type `QUIT`.
