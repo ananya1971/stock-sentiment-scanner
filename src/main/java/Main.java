@@ -11,6 +11,7 @@ import java.util.regex.Pattern;
 
 public class Main {
     public static void main(String[] args) {
+        // Grab the API key from environment variables so it's not hardcoded in GitHub
         String apiKey = System.getenv("FINNHUB_API_KEY");
         if (apiKey == null || apiKey.isBlank()) {
             System.out.println("Error: FINNHUB_API_KEY environment variable is not set.");
@@ -21,6 +22,7 @@ public class Main {
         Scanner scanner = new Scanner(System.in);
         HttpClient client = HttpClient.newHttpClient();
 
+        // Keep looping so the user can check multiple stocks without restarting
         while (true) {
             System.out.print("\nEnter stock ticker (or type QUIT to exit): ");
             String ticker = scanner.nextLine().trim().toUpperCase();
@@ -37,6 +39,7 @@ public class Main {
 
             System.out.println("Fetching live news headlines for " + ticker + "...");
 
+            // Build the Finnhub API URL for the past 7 days of company news
             LocalDate today = LocalDate.now();
             LocalDate weekAgo = today.minusDays(7);
             String url = String.format(
@@ -45,6 +48,7 @@ public class Main {
             );
 
             try {
+                // Send the GET request to Finnhub
                 HttpRequest request = HttpRequest.newBuilder()
                     .uri(URI.create(url))
                     .GET()
@@ -52,6 +56,7 @@ public class Main {
 
                 HttpResponse<String> response = client.send(request, HttpResponse.BodyHandlers.ofString());
 
+                // 200 means the request worked
                 if (response.statusCode() == 200) {
                     List<String> headlines = parseHeadlines(response.body());
 
@@ -74,18 +79,22 @@ public class Main {
         scanner.close();
     }
 
+    // Pulls all the "headline" values out of the raw JSON response using regex
+    // so we don't need external JSON libraries
     public static List<String> parseHeadlines(String jsonBody) {
         List<String> extracted = new ArrayList<>();
         Pattern pattern = Pattern.compile("\"headline\":\"(.*?)\"");
         Matcher matcher = pattern.matcher(jsonBody);
 
         while (matcher.find()) {
+            // Fix escaped quotes in the JSON text
             String cleanHeadline = matcher.group(1).replace("\\\"", "\"");
             extracted.add(cleanHeadline);
         }
         return extracted;
     }
 
+    // Loops through each headline and adds/subtracts points based on financial keywords
     public static int calculateSentiment(List<String> headlines) {
         List<String> positiveWords = List.of(
             "surge", "growth", "record", "profit", "bullish", "gain",
@@ -99,6 +108,7 @@ public class Main {
         int score = 0;
 
         for (String headline : headlines) {
+            // Lowercase everything and strip out punctuation so words match cleanly
             String lowerHeadline = headline.toLowerCase();
             String[] words = lowerHeadline.replaceAll("[^a-zA-Z ]", "").split("\\s+");
 
@@ -113,6 +123,7 @@ public class Main {
         return score;
     }
 
+    // Prints out the final score and overall market rating
     public static void displayResults(String ticker, int score) {
         System.out.println("--- Sentiment Analysis Report for " + ticker + " ---");
         System.out.println("Aggregate Score: " + score);
