@@ -31,3 +31,6 @@ cd stock-sentiment-scanner/src/main/java
 - [ ] Batch processing for multiple stock tickers simultaneously (e.g., comma-separated input)
 - [ ] CSV report export for historical sentiment tracking
 - [ ] Enhanced terminal UI styling and color formatting
+
+## Video Walkthrough
+[Watch the Project Walkthrough on YouTube](https://www.youtube.com/watch?v=rJMQYWLqqrc)
