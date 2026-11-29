@@ -20,5 +20,14 @@ git clone [https://github.com/ananya1971/stock-sentiment-scanner.git](https://gi
 cd stock-sentiment-scanner/src/main/java
 
 ## Roadmap
-- [x] Implement MVP (Fetch news and calculate basic sentiment)
-- [x] Add continuous multi-ticker loop (`QUIT` to exit)
+
+### MVP (Completed)
+- [x] Command-line ticker input prompt
+- [x] Automated HTTP request to fetch live financial news via API
+- [x] Keyword-matching sentiment scoring engine and terminal summary output
+
+### V2.0+ Features (Scheduled)
+- [x] Multi-ticker continuous scanning loop (iterated from batch processing plan)
+- [ ] Batch processing for multiple stock tickers simultaneously (e.g., comma-separated input)
+- [ ] CSV report export for historical sentiment tracking
+- [ ] Enhanced terminal UI styling and color formatting
