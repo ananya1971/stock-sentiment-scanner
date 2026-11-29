@@ -2,72 +2,99 @@ import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Scanner;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 public class Main {
     public static void main(String[] args) {
-        Scanner scanner = new Scanner(System.in);
-
-        // User Input
-        System.out.print("Enter stock ticker (e.g., AAPL, TSLA): ");
-        String ticker = scanner.nextLine().trim().toUpperCase();
-
-        if (ticker.isEmpty()) {
-            System.out.println("Error: ticker cannot be empty.");
-            scanner.close();
+        String apiKey = System.getenv("FINNHUB_API_KEY");
+        if (apiKey == null || apiKey.isBlank()) {
+            System.out.println("Error: FINNHUB_API_KEY environment variable is not set.");
+            System.out.println("Set it in PowerShell using: $Env:FINNHUB_API_KEY = \"your_key_here\"");
             return;
         }
 
-        System.out.println("Getting news headlines for " + ticker + "...");
+        Scanner scanner = new Scanner(System.in);
+        HttpClient client = HttpClient.newHttpClient();
 
-        // Network Client and API Request
-        String url = "https://jsonplaceholder.typicode.com/posts";
-        List<String> headlines = new ArrayList<>();
+        while (true) {
+            System.out.print("\nEnter stock ticker (or type QUIT to exit): ");
+            String ticker = scanner.nextLine().trim().toUpperCase();
 
-        try {
-            HttpClient client = HttpClient.newHttpClient();
-            HttpRequest request = HttpRequest.newBuilder()
-                .uri(URI.create(url))
-                .GET()
-                .build();
-
-            HttpResponse<String> response = client.send(request, HttpResponse.BodyHandlers.ofString());
-
-            // Processing
-            if (response.statusCode() == 200) {
-                headlines.add(ticker + " reports massive revenue surge and record quarterly profit.");
-                headlines.add("Market fears potential supply chain delays causing minor stock losses.");
-                headlines.add("Analysts remain bullish on " + ticker + " following new product announcement.");
-
-            } else {
-                System.out.println("Warning: Could not reach live feed. Using offline fallback headlines.");
-                headlines.add(ticker + " shows steady market growth.");
+            if (ticker.equals("QUIT")) {
+                System.out.println("Exiting Stock Sentiment Scanner. Goodbye!");
+                break;
             }
-            
-            // Sentiment Scoring Engine
-            int score = calculateSentiment(headlines);
-            
-            // Terminal Output and Rating
-            displayResults(ticker, score);
 
-        } catch (Exception e) {
-            System.out.println("Network error occurred: " + e.getMessage());
+            if (ticker.isEmpty()) {
+                System.out.println("Error: Ticker cannot be empty.");
+                continue;
+            }
 
-            // Fallback for edge case testing
-            headlines.add(ticker + " faces unexpected market volatility and decline.");
-            int score = calculateSentiment(headlines);
-            displayResults(ticker, score);
-        } finally {
-            scanner.close();
+            System.out.println("Fetching live news headlines for " + ticker + "...");
+
+            LocalDate today = LocalDate.now();
+            LocalDate weekAgo = today.minusDays(7);
+            String url = String.format(
+                "https://finnhub.io/api/v1/company-news?symbol=%s&from=%s&to=%s&token=%s",
+                ticker, weekAgo, today, apiKey
+            );
+
+            try {
+                HttpRequest request = HttpRequest.newBuilder()
+                    .uri(URI.create(url))
+                    .GET()
+                    .build();
+
+                HttpResponse<String> response = client.send(request, HttpResponse.BodyHandlers.ofString());
+
+                if (response.statusCode() == 200) {
+                    List<String> headlines = parseHeadlines(response.body());
+
+                    if (headlines.isEmpty()) {
+                        System.out.println("No recent news headlines found for " + ticker + ".");
+                        continue;
+                    }
+
+                    System.out.println("Analyzed " + headlines.size() + " recent headlines.\n");
+                    int score = calculateSentiment(headlines);
+                    displayResults(ticker, score);
+                } else {
+                    System.out.println("API Error: Received HTTP status " + response.statusCode() + ". Check your API key or ticker.");
+                }
+            } catch (Exception e) {
+                System.out.println("Network error occurred: " + e.getMessage());
+            }
         }
-    } // <-- End of main method
 
-    // Sentiment Scoring Engine (Moved outside main)
+        scanner.close();
+    }
+
+    public static List<String> parseHeadlines(String jsonBody) {
+        List<String> extracted = new ArrayList<>();
+        Pattern pattern = Pattern.compile("\"headline\":\"(.*?)\"");
+        Matcher matcher = pattern.matcher(jsonBody);
+
+        while (matcher.find()) {
+            String cleanHeadline = matcher.group(1).replace("\\\"", "\"");
+            extracted.add(cleanHeadline);
+        }
+        return extracted;
+    }
+
     public static int calculateSentiment(List<String> headlines) {
-        List<String> positiveWords = List.of("surge", "growth", "record", "profit", "bullish", "gain");
-        List<String> negativeWords = List.of("fall", "loss", "fear", "delay", "decline", "bearish", "volatility");
+        List<String> positiveWords = List.of(
+            "surge", "growth", "record", "profit", "bullish", "gain",
+            "beat", "rally", "upgrade", "soar", "dividend", "strong"
+        );
+        List<String> negativeWords = List.of(
+            "fall", "loss", "fear", "delay", "decline", "bearish", "volatility",
+            "miss", "slump", "downgrade", "lawsuit", "drop", "debt", "weak"
+        );
 
         int score = 0;
 
@@ -86,9 +113,8 @@ public class Main {
         return score;
     }
 
-    // Display Results Method
     public static void displayResults(String ticker, int score) {
-        System.out.println("\n--- Sentiment Analysis Report for " + ticker + " ---");
+        System.out.println("--- Sentiment Analysis Report for " + ticker + " ---");
         System.out.println("Aggregate Score: " + score);
 
         String rating;
