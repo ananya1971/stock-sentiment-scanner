@@ -18,3 +18,7 @@ Clone the repo and move into the source folder:
 ```bash
 git clone [https://github.com/ananya1971/stock-sentiment-scanner.git](https://github.com/ananya1971/stock-sentiment-scanner.git)
 cd stock-sentiment-scanner/src/main/java
+
+## Roadmap
+- [x] Implement MVP (Fetch news and calculate basic sentiment)
+- [x] Add continuous multi-ticker loop (`QUIT` to exit)
