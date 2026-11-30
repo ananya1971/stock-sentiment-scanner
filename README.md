@@ -25,7 +25,7 @@ Clone the repo, set your API key, and run the program:
 
 ```bash
 # 1. Clone and enter the source directory
-git clone [https://github.com/ananya1971/stock-sentiment-scanner.git](https://github.com/ananya1971/stock-sentiment-scanner.git)
+git clone https://github.com/ananya1971/stock-sentiment-scanner.git
 cd stock-sentiment-scanner/src/main/java
 
 # 2. Set your Finnhub API key
